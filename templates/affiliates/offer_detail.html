@@ -1,0 +1,56 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ offer.title }} - NEXORA</title>
+<style>body{font-family:Tahoma,Arial;margin:0;background:#0b1220;color:#e5e7eb}.wrap{max-width:900px;margin:0 auto;padding:24px}
+.panel{background:#111b2e;border:1px solid #26324a;border-radius:14px;padding:18px;margin-bottom:14px}
+a{color:#fbbf24}.btn,button{display:inline-block;background:#f59e0b;color:#111827;padding:10px 14px;border-radius:10px;font-weight:800;border:none;cursor:pointer;text-decoration:none}
+.muted{color:#9fb3d1} textarea{width:100%;min-height:170px;background:#0f172a;color:#fff;border:1px solid #334155;border-radius:10px;padding:10px;box-sizing:border-box}
+input,select{padding:10px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#fff}</style></head>
+<body><div class="wrap">
+  <p><a href="/offers/">← العودة للعروض</a> | <a href="/dashboard/">Dashboard</a></p>
+  <div class="panel">
+    <div class="muted">{{ offer.category }} • عمولة {{ offer.commission_value }} {{ offer.currency }} ({{ offer.get_commission_type_display }})</div>
+    <h1 style="margin:8px 0">{{ offer.title }}</h1>
+    <p>{{ offer.description|default:"عرض عالمي قابل للترويج." }}</p>
+    <p class="muted">المصدر: <a href="{{ offer.source_url }}" target="_blank">{{ offer.source_url }}</a></p>
+    <p class="muted"><strong>مهم:</strong> هذا رابط برنامج رسمي/مصدر. اربح فعليًا بعد التسجيل في برنامج الإحالة ثم استبدل `affiliate_url_template` برابط الإحالة الخاص بك.</p>
+  </div>
+
+  <div class="panel">
+    <h2>رابط التتبع الخاص بك</h2>
+    {% if user.is_authenticated %}
+      {% if user_link %}
+        {% with track_url=request.scheme|add:"://"|add:request.get_host|add:"/r/"|add:user_link.code|add:"/" %}
+        <p>رابطك: <input id="trackUrl" style="width:100%" value="{{ track_url }}" readonly></p>
+        <p>
+          <a class="btn" target="_blank" href="https://wa.me/?text={{ offer.title|urlencode }}%20{{ track_url|urlencode }}">مشاركة واتساب</a>
+          <a class="btn" target="_blank" href="https://t.me/share/url?url={{ track_url|urlencode }}&text={{ offer.title|urlencode }}">مشاركة تلغرام</a>
+          <a class="btn" target="_blank" href="https://twitter.com/intent/tweet?text={{ offer.title|urlencode }}&url={{ track_url|urlencode }}">مشاركة X</a>
+          <a class="btn" target="_blank" href="https://www.facebook.com/sharer/sharer.php?u={{ track_url|urlencode }}">فيسبوك</a>
+        </p>
+        {% endwith %}
+      {% else %}
+        <form method="post">{% csrf_token %}<input type="hidden" name="action" value="create_link"><button type="submit">إنشاء رابط تتبع لي</button></form>
+      {% endif %}
+    {% else %}
+      <p class="muted">سجّل الدخول لإنشاء رابط تتبع خاص بك.</p>
+      <a class="btn" href="/admin/login/?next={{ request.path }}">تسجيل الدخول</a>
+    {% endif %}
+  </div>
+
+  <div class="panel">
+    <h2>توليد محتوى تسويقي تلقائي (AI/Rule-based)</h2>
+    {% if user.is_authenticated %}
+      <form method="post">{% csrf_token %}
+        <input type="hidden" name="action" value="gen_copy">
+        <select name="lang"><option value="ar">عربي</option><option value="en">English</option><option value="fr">Français</option><option value="hi">Hindi (India)</option><option value="zh">Chinese</option><option value="pt">Português (Brazil)</option><option value="id">Indonesia</option></select>
+        <button type="submit">توليد محتوى</button>
+      </form>
+      {% if marketing_copy %}
+        <p class="muted" style="margin-top:10px">انسخ النص وانشره مع رابط التتبع:</p>
+        <textarea readonly>{{ marketing_copy }}</textarea>
+      {% endif %}
+    {% else %}
+      <p class="muted">سجّل الدخول لتوليد محتوى مربوط برابط تتبعك.</p>
+    {% endif %}
+  </div>
+</div></body></html>

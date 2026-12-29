@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NEXORA Wallet / Payouts</title>
+  <style>
+    body{font-family:Tahoma,Arial,sans-serif;margin:0;background:#0b1220;color:#e5e7eb}
+    .wrap{max-width:1200px;margin:0 auto;padding:24px}
+    .top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}
+    h1{margin:0;color:#fff} .sub{color:#93c5fd}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:18px}
+    .panel{background:#111b2e;border:1px solid #26324a;border-radius:14px;padding:16px}
+    label{display:block;margin:8px 0 4px;color:#cbd5e1;font-size:13px}
+    input,select{width:100%;padding:10px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#fff;box-sizing:border-box}
+    button,.btn{display:inline-block;background:#f59e0b;color:#111827;border:none;padding:10px 14px;border-radius:10px;font-weight:800;cursor:pointer;text-decoration:none}
+    .btn2{background:#1e3a8a;color:#fff}
+    table{width:100%;border-collapse:collapse;font-size:14px} th,td{padding:8px;border-bottom:1px solid #24314a;text-align:right}
+    .msg{padding:10px 12px;border-radius:10px;margin:10px 0}.ok{background:#064e3b}.err{background:#7f1d1d}
+    .muted{color:#93a7c7}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <h1>NEXORA — المحفظة والسحب</h1>
+      <div class="sub">نظام دفع/سحب آمن (MVP): محفظة + Ledger + طلب سحب + دفعات يومية + KYC + سجل تدقيق. التحويل الحقيقي يتطلب تفعيل مزود دفع معتمد.</div>
+    </div>
+    <div>
+      <a class="btn2 btn" href="/dashboard/">Dashboard</a>
+      <a class="btn2 btn" href="/admin/">Admin</a>
+    </div>
+  </div>
+
+  {% for message in messages %}
+    <div class="msg {% if message.tags == 'error' %}err{% else %}ok{% endif %}">{{ message }}</div>
+  {% endfor %}
+
+  <div class="grid">
+    <div class="panel">
+      <h2>المحفظة</h2>
+      <p>الرصيد المتاح: <strong>{{ wallet.balance_available }} {{ wallet.currency }}</strong></p>
+      <p>الرصيد المعلّق: <strong>{{ wallet.balance_pending }} {{ wallet.currency }}</strong></p>
+      <form method="post">{% csrf_token %}
+        <input type="hidden" name="action" value="save_wallet">
+        <label>الحد الأدنى للسحب</label><input name="minimum_payout" value="{{ wallet.minimum_payout }}">
+        <label>التكرار</label>
+        <select name="payout_frequency">
+          <option value="daily" {% if wallet.payout_frequency == 'daily' %}selected{% endif %}>يومي</option>
+          <option value="weekly" {% if wallet.payout_frequency == 'weekly' %}selected{% endif %}>أسبوعي</option>
+          <option value="monthly" {% if wallet.payout_frequency == 'monthly' %}selected{% endif %}>شهري</option>
+          <option value="manual" {% if wallet.payout_frequency == 'manual' %}selected{% endif %}>يدوي</option>
+        </select>
+        <label><input type="checkbox" name="auto_payout_enabled" {% if wallet.auto_payout_enabled %}checked{% endif %} style="width:auto"> تفعيل السحب التلقائي (للأرصدة المؤهلة)</label>
+        <p><button type="submit">حفظ الإعدادات</button></p>
+      </form>
+    </div>
+
+    <div class="panel">
+      <h2>طلب سحب</h2>
+      <form method="post">{% csrf_token %}
+        <input type="hidden" name="action" value="request_payout">
+        <label>المبلغ</label><input name="amount" placeholder="50.00">
+        <label>وسيلة الاستلام</label>
+        <select name="payout_method_id">
+          <option value="">(الافتراضية)</option>
+          {% for m in methods %}<option value="{{ m.id }}">{{ m.provider }} - {{ m.label }} ({{ m.currency }}) [{{ m.status }}]</option>{% endfor %}
+        </select>
+        <p><button type="submit">إنشاء طلب سحب</button></p>
+      </form>
+      <p class="muted">ملاحظة: الطلب يضع الأموال "قيد التحويل" (hold) ويمنع التكرار بنفس idempotency key. لا يتم تحويل حقيقي بدون مزود دفع مفعل.</p>
+    </div>
+
+    <div class="panel">
+      <h2>KYC / التحقق</h2>
+      <form method="post">{% csrf_token %}
+        <input type="hidden" name="action" value="save_kyc">
+        <label>الاسم القانوني</label><input name="legal_name" value="{{ kyc.legal_name }}">
+        <label>الدولة (رمز ISO)</label><input name="country" value="{{ kyc.country }}" placeholder="DZ">
+        <label>نوع الوثيقة</label><input name="document_type" value="{{ kyc.document_type }}">
+        <label>مرجع الوثيقة</label><input name="document_ref" value="{{ kyc.document_ref }}">
+        <p>الحالة الحالية: <strong>{{ kyc.get_status_display }}</strong></p>
+        <p><button type="submit">حفظ KYC</button></p>
+      </form>
+    </div>
+  </div>
+
+  <div class="grid" style="margin-top:14px">
+    <div class="panel">
+      <h2>وسائل الاستلام</h2>
+      <form method="post">{% csrf_token %}
+        <input type="hidden" name="action" value="add_method">
+        <label>المزوّد</label>
+        <select name="provider">
+          <option value="bank">Bank Transfer</option>
+          <option value="paypal">PayPal</option>
+          <option value="payoneer">Payoneer</option>
+          <option value="stripe">Stripe</option>
+          <option value="manual">Manual</option>
+        </select>
+        <label>اسم الوسيلة</label><input name="label" placeholder="My Payoneer USD">
+        <label>الدولة</label><input name="country" placeholder="DZ">
+        <label>العملة</label><input name="currency" value="USD">
+        <label>اسم صاحب الحساب</label><input name="account_holder_name">
+        <label>بيانات الحساب (مختصرة/مخفية)</label><input name="account_details_masked" placeholder="IBAN ****1234 / email ****@...">
+        <label><input type="checkbox" name="is_default" style="width:auto"> افتراضية</label>
+        <p><button type="submit">إضافة وسيلة</button></p>
+      </form>
+      <table style="margin-top:10px"><thead><tr><th>المزوّد</th><th>الاسم</th><th>العملة</th><th>الحالة</th></tr></thead>
+      <tbody>{% for m in methods %}<tr><td>{{ m.provider }}</td><td>{{ m.label }}</td><td>{{ m.currency }}</td><td>{{ m.status }}</td></tr>{% empty %}<tr><td colspan="4" class="muted">لا توجد وسيلة بعد.</td></tr>{% endfor %}</tbody></table>
+    </div>
+
+    <div class="panel">
+      <h2>طلبات السحب</h2>
+      <table><thead><tr><th>التاريخ</th><th>المبلغ</th><th>الحالة</th><th>المرجع</th></tr></thead>
+      <tbody>{% for r in requests %}<tr><td>{{ r.created_at|date:"Y-m-d H:i" }}</td><td>{{ r.amount }} {{ r.currency }}</td><td>{{ r.status }}</td><td>{{ r.tx_ref|default:"-" }}</td></tr>{% empty %}<tr><td colspan="4" class="muted">لا توجد طلبات.</td></tr>{% endfor %}</tbody></table>
+    </div>
+  </div>
+
+  {% if user.is_staff %}
+  <div class="panel" style="margin-top:14px">
+    <h2>دفعات (Admin view)</h2>
+    <table><thead><tr><th>Batch</th><th>Provider</th><th>Currency</th><th>Total</th><th>Status</th></tr></thead>
+    <tbody>{% for b in batches %}<tr><td>{{ b.id }}</td><td>{{ b.provider }}</td><td>{{ b.currency }}</td><td>{{ b.total_amount }}</td><td>{{ b.status }}</td></tr>{% empty %}<tr><td colspan="5" class="muted">لا توجد دفعات.</td></tr>{% endfor %}</tbody></table>
+  </div>
+  {% endif %}
+
+  <p class="muted" style="margin-top:16px">الأمان: لا تخزن بيانات بنكية كاملة/كلمات مرور مزودي الدفع. استخدم مزود معتمد + Webhooks موقعة + KYC/AML + idempotency قبل التحويل الحقيقي.</p>
+</div>
+</body></html>

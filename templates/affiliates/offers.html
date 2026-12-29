@@ -1,0 +1,24 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NEXORA Offers</title>
+<style>body{font-family:Tahoma,Arial;margin:0;background:#0b1220;color:#e5e7eb}.wrap{max-width:1200px;margin:0 auto;padding:24px}
+.card{background:#111b2e;border:1px solid #26324a;border-radius:14px;padding:16px;margin-bottom:12px}
+a{color:#fbbf24;text-decoration:none}.btn{display:inline-block;background:#f59e0b;color:#111827;padding:10px 14px;border-radius:10px;font-weight:800}
+input{padding:10px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#fff;width:260px}
+.muted{color:#9fb3d1}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}</style></head>
+<body><div class="wrap">
+  <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center">
+    <div><h1 style="margin:0">NEXORA — العروض العالمية</h1><div class="muted">30+ عرض (SaaS / تجارة إلكترونية / خدمات رقمية) — أنشئ رابط تتبعك وابدأ النشر.</div></div>
+    <div><a class="btn" href="/dashboard/">Dashboard</a> <a class="btn" href="/admin/" style="background:#fff">Admin</a></div>
+  </div>
+  <form method="get" style="margin:16px 0"><input name="q" value="{{ q }}" placeholder="بحث عن عرض..."> <button class="btn" type="submit">بحث</button></form>
+  <div class="grid">
+  {% for o in offers %}
+    <div class="card">
+      <div class="muted">{{ o.category }} • {{ o.get_commission_type_display }} {{ o.commission_value }} {{ o.currency }}</div>
+      <h3 style="margin:8px 0"><a href="/offers/{{ o.slug }}/">{{ o.title }}</a></h3>
+      <p class="muted">{{ o.description|default:"عرض عالمي قابل للترويج." }}</p>
+      <a class="btn" href="/offers/{{ o.slug }}/">فتح العرض / إنشاء رابط تتبع</a>
+    </div>
+  {% empty %}<p class="muted">لا توجد عروض.</p>{% endfor %}
+  </div>
+</div></body></html>

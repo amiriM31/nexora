@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NEXORA Dashboard</title>
+  <style>
+    body{font-family:Tahoma,Arial,sans-serif;margin:0;background:#0b1220;color:#e5e7eb}
+    .wrap{max-width:1280px;margin:0 auto;padding:24px}
+    .top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+    .brand{font-size:28px;font-weight:900;color:#fff}.brand span{color:#fbbf24}
+    .sub{color:#93c5fd}
+    .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:18px 0}
+    .card{background:#111b2e;border:1px solid #26324a;border-radius:14px;padding:16px;box-shadow:0 6px 18px rgba(0,0,0,.2)}
+    .card .k{color:#9fb3d1;font-size:13px;margin-bottom:6px}.card .v{font-size:30px;font-weight:900;color:#fff}
+    .card.gold .v{color:#fbbf24}.card.green .v{color:#34d399}.card.blue .v{color:#60a5fa}
+    .grid{display:grid;grid-template-columns:2fr 1fr;gap:14px}
+    .panel{background:#111b2e;border:1px solid #26324a;border-radius:14px;padding:16px}
+    h2{margin:0 0 12px;font-size:20px;color:#fff}
+    table{width:100%;border-collapse:collapse;font-size:14px}
+    th,td{padding:10px 8px;border-bottom:1px solid #24314a;text-align:right;vertical-align:top}
+    th{color:#9fb3d1;font-weight:700}
+    .muted{color:#93a7c7}
+    .badge{display:inline-block;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700}
+    .ok{background:#064e3b;color:#a7f3d0}.warn{background:#78350f;color:#fde68a}.bad{background:#7f1d1d;color:#fecaca}
+    .barwrap{display:flex;align-items:end;gap:8px;height:160px;margin-top:10px}
+    .barcol{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px}
+    .bar{width:100%;background:linear-gradient(180deg,#60a5fa,#2563eb);border-radius:8px 8px 0 0;min-height:4px}
+    .barlbl{font-size:11px;color:#9fb3d1}
+    .actions a{display:inline-block;margin:4px 0 0 6px;background:#1e3a8a;color:#fff;text-decoration:none;padding:10px 14px;border-radius:10px;font-weight:700}
+    .actions a.gold{background:#f59e0b;color:#111827}
+    @media (max-width:900px){.grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <div class="brand">NEXORA <span>Dashboard</span></div>
+        <div class="sub">TRADE • EARN • GROW — لوحة النقرات والأرباح ({{ today }})</div>
+      </div>
+      <div class="actions">
+        <a class="gold" href="/affiliate/offers/">العروض العالمية</a>
+        <a class="gold" href="/admin/affiliates/offer/add/" style="background:#1e3a8a;color:#fff">+ إضافة عرض</a>
+        <a href="/admin/affiliates/trackedlink/add/">+ رابط تتبع</a>
+        <a href="/wallet/">المحفظة والسحب</a>
+        <a href="/admin/">الإدارة</a>
+        <a href="/">الرئيسية</a>
+      </div>
+    </div>
+
+    <div class="cards">
+      <div class="card blue"><div class="k">إجمالي النقرات</div><div class="v">{{ stats.clicks_total }}</div></div>
+      <div class="card blue"><div class="k">نقرات اليوم</div><div class="v">{{ stats.clicks_today }}</div></div>
+      <div class="card"><div class="k">زيارات فريدة اليوم</div><div class="v">{{ stats.unique_today }}</div></div>
+      <div class="card green"><div class="k">التحويلات</div><div class="v">{{ stats.conversions_total }}</div></div>
+      <div class="card gold"><div class="k">العمولة الإجمالية</div><div class="v">{{ stats.commission_total }}</div></div>
+      <div class="card warn"><div class="k">عمولة معلّقة</div><div class="v">{{ stats.commission_pending }}</div></div>
+      <div class="card green"><div class="k">عمولة معتمدة</div><div class="v">{{ stats.commission_approved }}</div></div>
+      <div class="card"><div class="k">روابط التتبع</div><div class="v">{{ stats.links_total }}</div></div>
+    </div>
+
+    <div class="grid">
+      <div class="panel">
+        <h2>النقرات خلال 7 أيام</h2>
+        <div class="barwrap">
+          {% for d in last7 %}
+            <div class="barcol">
+              <div class="muted" style="font-size:11px">{{ d.clicks }}</div>
+              <div class="bar" style="height:{% widthratio d.clicks 1 8 %}px; max-height:120px;"></div>
+              <div class="barlbl">{{ d.date }}</div>
+            </div>
+          {% endfor %}
+        </div>
+        <p class="muted" style="margin-top:10px">* رسم بسيط. عند وجود بيانات أكثر سيظهر أوضح.</p>
+
+        <h2 style="margin-top:18px">آخر النقرات</h2>
+        <table>
+          <thead><tr><th>الوقت</th><th>العرض</th><th>الكود</th><th>الدولة</th><th>المصدر</th><th>الحالة</th></tr></thead>
+          <tbody>
+            {% for c in recent_clicks %}
+            <tr>
+              <td>{{ c.created_at|date:"Y-m-d H:i" }}</td>
+              <td>{{ c.offer.title }}</td>
+              <td>{{ c.tracked_link.code }}</td>
+              <td>{{ c.country|default:"-" }}</td>
+              <td class="muted">{{ c.referrer|default:"-"|truncatechars:35 }}</td>
+              <td>{% if c.is_bot %}<span class="badge bad">مشبوه</span>{% else %}<span class="badge ok">سليم</span>{% endif %}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="6" class="muted">لا توجد نقرات بعد. أنشئ رابط تتبع وجرّبه.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <div>
+        <div class="panel" style="margin-bottom:14px">
+          <h2>أفضل العروض (بالنقرات)</h2>
+          <table>
+            <thead><tr><th>العرض</th><th>النقرات</th></tr></thead>
+            <tbody>
+              {% for o in top_offers %}
+              <tr><td>{{ o.offer__title }}</td><td>{{ o.clicks }}</td></tr>
+              {% empty %}<tr><td colspan="2" class="muted">لا توجد بيانات بعد.</td></tr>{% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="panel" style="margin-bottom:14px">
+          <h2>رؤية AI / تلقائية</h2>
+          {% if latest_insight %}
+            <div class="muted" style="font-size:12px;margin-bottom:8px">{{ latest_insight.created_at|date:"Y-m-d H:i" }}</div>
+            <div style="line-height:1.8">{{ latest_insight.summary_text }}</div>
+          {% else %}
+            <div class="muted">لا توجد رؤية بعد. شغّل الأمر: <br><code>python manage.py generate_daily_insights</code></div>
+          {% endif %}
+        </div>
+
+        <div class="panel">
+          <h2>آخر التحويلات</h2>
+          <table>
+            <thead><tr><th>العرض</th><th>العمولة</th><th>الحالة</th></tr></thead>
+            <tbody>
+              {% for v in recent_conversions %}
+              <tr>
+                <td>{{ v.offer.title|truncatechars:24 }}</td>
+                <td>{{ v.commission_amount }} {{ v.currency }}</td>
+                <td>{{ v.get_status_display }}</td>
+              </tr>
+              {% empty %}<tr><td colspan="3" class="muted">لا توجد تحويلات بعد.</td></tr>{% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
