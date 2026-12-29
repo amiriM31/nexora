@@ -79,7 +79,7 @@ LANGUAGES = [('en', 'English'), ('ar', 'Arabic'), ('fr', 'French')]
 LOCALE_PATHS = [BASE_DIR / 'locale']
 
 STATIC_URL = 'static/'
-STATICFILES_DIRS = [BASE_DIR / 'static']
+STATICFILES_DIRS = [p for p in [BASE_DIR / 'static'] if p.exists()]
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
@@ -90,7 +90,7 @@ AI_AUTOPILOT_DEFAULT = os.environ.get('AI_AUTOPILOT_DEFAULT', 'true').lower() ==
 
 # Platform
 SITE_NAME = 'NEXORA'
-SITE_FULL_NAME = 'NEXORA – Global Digital Commerce & Opportunities'
+SITE_FULL_NAME = 'NEXORA - Global Digital Commerce & Opportunities'
 LOGIN_URL = '/admin/login/'
 LOGIN_REDIRECT_URL = '/dashboard/'
 
